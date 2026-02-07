@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Duel Santri - Iman Kepada Malaikat Allah</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Titan+One&display=swap" rel="stylesheet">
+    
+    <!-- Scripts -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        :root {
+            --sky-blue: #bae6fd;
+        }
+        body {
+            font-family: 'Fredoka', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            overflow: hidden;
+            background-color: var(--sky-blue);
+        }
+        .font-titan { font-family: 'Titan One', cursive; }
+        
+        .text-stroke {
+            -webkit-text-stroke: 2px #854d0e;
+        }
+
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); }
+            50% { transform: translateY(-20px) translateX(10px); }
+        }
+
+        .jelly:active {
+            transform: scale(0.9);
+            transition: transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+
+        .anoman-flip {
+            transform: scaleX(-1);
+        }
+
+        .grass-bg {
+            background: linear-gradient(to bottom, transparent 0%, #22c55e 100%);
+        }
+
+        .rope-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        .title-gradient {
+            background: linear-gradient(to bottom, #fbbf24, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback, useRef } = React;
+
+        // --- KONFIGURASI ASET ---
+        const ASSETS = {
+            bgm: "https://github.com/erlinagurujawa-pixel/gundulgundulpacul/raw/refs/heads/main/GUNDUL-GUNDUL%20PACUL%20-%20JAVANESE%20GAMELAN%20PELOG%20%20TURANGGA%20(1).mp3",
+            sfxWin: "https://github.com/ilindekguru/Lagulagu/raw/refs/heads/main/brass-fanfare-with-timpani-and-winchimes-reverberated-146260.mp3",
+            sfxClick: "https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3",
+            imgAnoman: "https://i.imgur.com/2sTltdD.png"
+        };
+
+        // --- DATABASE SOAL ---
+        const questionBank = {
+            "PENGERTIAN IMAN": [
+                { q: "Iman secara bahasa berarti...", a: "Percaya", b: "Melihat", c: "Mendengar", d: "Membaca" },
+                { q: "Malaikat diciptakan Allah Swt. dari...", a: "Nur (Cahaya)", b: "Api", c: "Tanah", d: "Angin" },
+                { q: "Beriman kepada malaikat termasuk rukun iman ke...", a: "Dua", b: "Satu", c: "Tiga", d: "Empat" },
+                { q: "Hukum beriman kepada malaikat adalah...", a: "Fardu 'Ain (Wajib)", b: "Sunnah", c: "Mubah", d: "Makruh" },
+                { q: "Malaikat adalah makhluk Allah yang bersifat...", a: "Gaib", b: "Nyata", c: "Manusia", d: "Hewan" },
+                { q: "Sifat utama malaikat adalah selalu... kepada Allah.", a: "Taat", b: "Ingkar", c: "Lupa", d: "Sombong" },
+                { q: "Malaikat tidak memiliki nafsu, sehingga mereka tidak...", a: "Makan dan Minum", b: "Terbang", c: "Bertasbih", d: "Sujud" },
+                { q: "Perbedaan malaikat dengan manusia adalah...", a: "Malaikat tidak tidur", b: "Manusia dari cahaya", c: "Malaikat dari tanah", d: "Sama saja" },
+                { q: "Jumlah malaikat yang wajib diketahui ada...", a: "10", b: "25", c: "5", d: "100" },
+                { q: "Malaikat tidak pernah lelah untuk...", a: "Bertasbih", b: "Berlari", c: "Tidur", d: "Bermain" },
+                { q: "Malaikat dapat berubah bentuk atas izin...", a: "Allah Swt.", b: "Nabi", c: "Manusia", d: "Setan" },
+                { q: "Malaikat bukan laki-laki dan bukan...", a: "Perempuan", b: "Anak-anak", c: "Orang tua", d: "Raksasa" },
+                { q: "Alam tempat tinggal malaikat disebut alam...", a: "Malakut", b: "Dunia", c: "Barzakh", d: "Akhirat" },
+                { q: "Keyakinan yang teguh dalam hati disebut...", a: "Iman", b: "Ikhsan", c: "Islam", d: "Ibadah" },
+                { q: "Malaikat diciptakan Allah sebelum diciptakannya...", a: "Nabi Adam", b: "Langit", c: "Bumi", d: "Matahari" },
+                { q: "Malaikat tidak pernah membantah... Allah.", a: "Perintah", b: "Saran", c: "Permintaan", d: "Kebutuhan" },
+                { q: "Mengingkari adanya malaikat hukumnya...", a: "Kafir", b: "Mulia", c: "Sholeh", d: "Bagus" },
+                { q: "Malaikat merupakan tentara Allah yang...", a: "Sangat Kuat", b: "Lemah", c: "Penakut", d: "Malas" },
+                { q: "Beriman kepada malaikat meningkatkan rasa... kepada Allah.", a: "Takut dan Taat", b: "Sombong", c: "Benci", d: "Ragu" },
+                { q: "Malaikat selalu mendoakan orang yang berbuat...", a: "Kebaikan", b: "Kejahatan", c: "Maksiat", d: "Dosa" }
+            ],
+            "NAMA & TUGAS": [
+                { q: "Malaikat yang bertugas menyampaikan wahyu adalah...", a: "Jibril", b: "Mikail", c: "Israfil", d: "Izrail" },
+                { q: "Malaikat yang bertugas membagi rezeki adalah...", a: "Mikail", b: "Jibril", c: "Ridwan", d: "Malik" },
+                { q: "Malaikat yang bertugas meniup sangkakala adalah...", a: "Israfil", b: "Izrail", c: "Atid", d: "Raqib" },
+                { q: "Malaikat yang bertugas mencabut nyawa adalah...", a: "Izrail", b: "Ridwan", c: "Malik", d: "Munkar" },
+                { q: "Malaikat penanya di alam kubur adalah...", a: "Munkar dan Nakir", b: "Raqib dan Atid", c: "Malik dan Ridwan", d: "Jibril dan Mikail" },
+                { q: "Malaikat yang mencatat amal baik adalah...", a: "Raqib", b: "Atid", c: "Jibril", d: "Mikail" },
+                { q: "Malaikat yang mencatat amal buruk adalah...", a: "Atid", b: "Raqib", c: "Ridwan", d: "Malik" },
+                { q: "Malaikat penjaga pintu surga adalah...", a: "Ridwan", b: "Malik", c: "Izrail", d: "Nakir" },
+                { q: "Malaikat penjaga pintu neraka adalah...", a: "Malik", b: "Ridwan", c: "Israfil", d: "Munkar" },
+                { q: "Siapa pemimpin para malaikat?", a: "Jibril", b: "Mikail", c: "Israfil", d: "Izrail" },
+                { q: "Malaikat Jibril disebut juga dengan gelar...", a: "Ruhul Qudus", b: "Al-Amin", c: "Khalifatullah", d: "Baitul Makmur" },
+                { q: "Berapa kali sangkakala ditiup oleh Israfil?", a: "Dua kali", b: "Satu kali", c: "Tiga kali", d: "Empat kali" },
+                { q: "Malaikat Mikail mengatur hujan dan...", a: "Tumbuh-tumbuhan", b: "Wahyu", c: "Kematian", d: "Siksa" },
+                { q: "Malaikat yang mendatangi manusia saat sakaratul maut?", a: "Izrail", b: "Ridwan", c: "Atid", d: "Nakir" },
+                { q: "Malaikat yang bertugas menyiksa di neraka adalah...", a: "Zabaniyah", b: "Hafazah", c: "Kiraman", d: "Katibin" },
+                { q: "Malaikat Munkar dan Nakir bertanya tentang...", a: "Tuhan dan Agama", b: "Harta", c: "Keluarga", d: "Jabatan" },
+                { q: "Malaikat Ridwan memiliki sifat yang sangat...", a: "Ramah", b: "Galak", c: "Seram", d: "Takut" },
+                { q: "Malaikat yang selalu berada di sebelah kanan manusia?", a: "Raqib", b: "Atid", c: "Jibril", d: "Mikail" },
+                { q: "Malaikat yang selalu berada di sebelah kiri manusia?", a: "Atid", b: "Raqib", c: "Ridwan", d: "Malik" },
+                { q: "Malaikat Israfil akan meniup sangkakala pada hari...", a: "Kiamat", b: "Raya", c: "Lahir", d: "Senin" }
+            ],
+            "HIKMAH & PENERAPAN": [
+                { q: "Selalu jujur saat ujian adalah penerapan iman kepada...", a: "Raqib dan Atid", b: "Jibril", c: "Israfil", d: "Mikail" },
+                { q: "Hikmah beriman kepada malaikat adalah agar kita tidak...", a: "Sombong", b: "Pintar", c: "Sholeh", d: "Jujur" },
+                { q: "Menyiapkan bekal amal untuk kematian karena yakin adanya...", a: "Izrail", b: "Ridwan", c: "Mikail", d: "Jibril" },
+                { q: "Selalu berdoa meminta perlindungan Allah adalah ciri...", a: "Santri Beriman", b: "Santri Malas", c: "Santri Sombong", d: "Santri Nakal" },
+                { q: "Meniru ketaatan malaikat dalam hal...", a: "Beribadah", b: "Makan", c: "Tidur", d: "Bermain" },
+                { q: "Tidak merasa sendirian karena ada malaikat...", a: "Hafazah (Penjaga)", b: "Malik", c: "Izrail", d: "Israfil" },
+                { q: "Selalu optimis dalam mencari rezeki karena ada...", a: "Mikail", b: "Ridwan", c: "Munkar", d: "Atid" },
+                { q: "Berusaha masuk surga dengan amal sholeh karena ada...", a: "Ridwan", b: "Malik", c: "Nakir", d: "Raqib" },
+                { q: "Menjauhi maksiat karena takut kepada malaikat...", a: "Malik dan Atid", b: "Jibril", c: "Mikail", d: "Israfil" },
+                { q: "Membaca Al-Quran adalah bentuk kecintaan pada malaikat...", a: "Jibril", b: "Mikail", c: "Israfil", d: "Izrail" },
+                { q: "Sikap saat mendengar nama malaikat disebut adalah...", a: "Mendoakan 'Alaihis Salam", b: "Diam saja", c: "Tertawa", d: "Lari" },
+                { q: "Malaikat sangat senang mendatangi majelis...", a: "Ilmu dan Dzikir", b: "Ghibah", c: "Maksiat", d: "Pasar" },
+                { q: "Malaikat mendoakan ampunan bagi orang yang...", a: "Menuntut Ilmu", b: "Tidur Siang", c: "Main Game Terus", d: "Berbohong" },
+                { q: "Malaikat mendoakan orang yang tidur dalam keadaan...", a: "Berwudhu", b: "Kenyang", c: "Marah", d: "Kotor" },
+                { q: "Menghormati guru adalah bentuk penerapan iman karena...", a: "Dicatat amal baik", b: "Supaya dipuji", c: "Supaya viral", d: "Terpaksa" },
+                { q: "Malaikat merendahkan sayapnya sebagai tanda ridha bagi...", a: "Pencari Ilmu", b: "Pencuri", c: "Pembohong", d: "Pemalas" },
+                { q: "Percaya malaikat membuat hidup menjadi lebih...", a: "Tenang dan Teratur", b: "Gelisah", c: "Kacau", d: "Berantakan" },
+                { q: "Bentuk iman kepada malaikat di lingkungan sekolah adalah...", a: "Menjaga Kebersihan", b: "Membuang Sampah Sembarang", c: "Mencoret Meja", d: "Ribut di Kelas" },
+                { q: "Santri yang beriman jika berbuat salah akan segera...", a: "Bertaubat", b: "Sembunyi", c: "Menyalahkan Teman", d: "Pura-pura Lupa" },
+                { q: "Malaikat mendoakan orang yang shalat di shaf...", a: "Pertama", b: "Terakhir", c: "Kedua", d: "Mana saja" }
+            ]
+        };
+
+        const App = () => {
+            const [gameState, setGameState] = useState('splash'); 
+            const [players, setPlayers] = useState({ p1: 'Tim Hijau', p2: 'Tim Merah' });
+            const [category, setCategory] = useState('');
+            const [ropePos, setRopePos] = useState(50);
+            const [score, setScore] = useState({ p1: 0, p2: 0 });
+            const [questions, setQuestions] = useState([]);
+            const [currentIdx, setCurrentIdx] = useState(0);
+            const [p1Frozen, setP1Frozen] = useState(false);
+            const [p2Frozen, setP2Frozen] = useState(false);
+            const [winner, setWinner] = useState(null);
+            
+            const bgmRef = useRef(null);
+            const sfxClickRef = useRef(null);
+            const sfxWinRef = useRef(null);
+
+            // Inisialisasi Audio
+            useEffect(() => {
+                bgmRef.current = new Audio(ASSETS.bgm);
+                bgmRef.current.loop = true;
+                sfxClickRef.current = new Audio(ASSETS.sfxClick);
+                sfxWinRef.current = new Audio(ASSETS.sfxWin);
+
+                if (gameState === 'splash') {
+                    // Coba putar sfxWin di splash jika diizinkan browser
+                    sfxWinRef.current.play().catch(() => {});
+                    const timer = setTimeout(() => {
+                        setGameState('title');
+                    }, 4000);
+                    return () => clearTimeout(timer);
+                }
+            }, [gameState]);
+
+            const playClick = () => { 
+                if (sfxClickRef.current) {
+                    sfxClickRef.current.currentTime = 0;
+                    sfxClickRef.current.play().catch(() => {});
+                }
+            };
+
+            const handleEnter = () => {
+                playClick();
+                bgmRef.current.play().catch(e => console.log("BGM blocked by browser"));
+                setGameState('setup');
+            };
+
+            const handleSetupFinish = () => {
+                playClick();
+                setGameState('menu');
+            };
+
+            const selectCategory = (cat) => {
+                playClick();
+                setCategory(cat);
+                
+                // Ambil 20 soal dan acak pilihan jawabannya
+                const shuffled = [...questionBank[cat]]
+                    .sort(() => Math.random() - 0.5)
+                    .map(item => {
+                        const allOptions = [item.a, item.b, item.c, item.d];
+                        const shuffledOptions = allOptions.sort(() => Math.random() - 0.5);
+                        return { ...item, options: shuffledOptions };
+                    });
+                
+                setQuestions(shuffled);
+                setRopePos(50);
+                setScore({ p1: 0, p2: 0 });
+                setCurrentIdx(0);
+                setGameState('playing');
+            };
+
+            const handleAnswer = (player, selectedText) => {
+                if (gameState !== 'playing') return;
+                playClick();
+
+                const currentQuestion = questions[currentIdx];
+                const isCorrect = selectedText === currentQuestion.a;
+
+                if (isCorrect) {
+                    if (player === 'p1') {
+                        setScore(prev => ({ ...prev, p1: prev.p1 + 1 }));
+                        setRopePos(prev => {
+                            const next = prev - 5;
+                            if (next <= 15) { finishGame('p1'); return 15; }
+                            return next;
+                        });
+                    } else {
+                        setScore(prev => ({ ...prev, p2: prev.p2 + 1 }));
+                        setRopePos(prev => {
+                            const next = prev + 5;
+                            if (next >= 85) { finishGame('p2'); return 85; }
+                            return next;
+                        });
+                    }
+                    
+                    // Pindah soal
+                    if (currentIdx + 1 < questions.length) {
+                        setCurrentIdx(prev => prev + 1);
+                    } else {
+                        finishGame();
+                    }
+                } else {
+                    // Salah: Freeze 5 detik
+                    if (player === 'p1') {
+                        setP1Frozen(true);
+                        setTimeout(() => setP1Frozen(false), 5000);
+                    } else {
+                        setP2Frozen(true);
+                        setTimeout(() => setP2Frozen(false), 5000);
+                    }
+                }
+            };
+
+            const finishGame = (instantWinner = null) => {
+                let finalWinner = '';
+                if (instantWinner) {
+                    finalWinner = players[instantWinner];
+                } else {
+                    if (ropePos < 50) finalWinner = players.p1;
+                    else if (ropePos > 50) finalWinner = players.p2;
+                    else {
+                        if (score.p1 > score.p2) finalWinner = players.p1;
+                        else if (score.p2 > score.p1) finalWinner = players.p2;
+                        else finalWinner = 'Hasil Seri';
+                    }
+                }
+                setWinner(finalWinner);
+                if (sfxWinRef.current) sfxWinRef.current.play().catch(() => {});
+                setGameState('gameover');
+            };
+
+            const toggleFullscreen = () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(e => console.log(e));
+                } else {
+                    if (document.exitFullscreen) document.exitFullscreen();
+                }
+            };
+
+            // --- UI SCREENS ---
+
+            if (gameState === 'splash') {
+                return (
+                    <div className="h-screen w-screen flex flex-col items-center justify-center bg-white p-4">
+                        <h1 className="text-4xl md:text-6xl font-titan text-blue-600 animate-bounce text-center uppercase tracking-widest">
+                            Hisyam Guru PAI <br/> PRESENTS
+                        </h1>
+                    </div>
+                );
+            }
+
+            if (gameState === 'title') {
+                return (
+                    <div className="h-screen w-screen relative bg-sky-200 flex flex-col items-center justify-center p-4">
+                        <div className="absolute top-10 left-10 w-32 h-20 bg-white/60 rounded-full blur-xl animate-float"></div>
+                        <div className="absolute top-40 right-20 w-48 h-24 bg-white/60 rounded-full blur-xl animate-float" style={{animationDelay: '1s'}}></div>
+                        
+                        <h1 className="text-7xl md:text-[10rem] font-titan title-gradient text-stroke drop-shadow-[0_10px_10px_rgba(0,0,0,0.3)] mb-4 text-center">
+                            DUEL SANTRI
+                        </h1>
+                        
+                        <button 
+                            onClick={handleEnter}
+                            className="jelly bg-yellow-400 hover:bg-yellow-500 text-white font-titan text-4xl md:text-6xl px-20 py-8 rounded-[3rem] border-b-[12px] border-yellow-700 shadow-2xl mb-8 z-10 transition-transform active:scale-90"
+                        >
+                            MASUK
+                        </button>
+
+                        <p className="text-xl md:text-3xl font-titan text-white drop-shadow-md text-center bg-blue-400/30 px-6 py-2 rounded-full">
+                            IMAN KEPADA MALAIKAT ALLAH..
+                        </p>
+
+                        <div className="fixed bottom-0 w-full h-32 grass-bg pointer-events-none"></div>
+                        <img src={ASSETS.imgAnoman} className="fixed bottom-4 left-4 md:left-20 w-32 md:w-56 h-auto opacity-90 drop-shadow-lg" />
+                        <img src={ASSETS.imgAnoman} className="fixed bottom-4 right-4 md:right-20 w-32 md:w-56 h-auto opacity-90 anoman-flip drop-shadow-lg" />
+                    </div>
+                );
+            }
+
+            if (gameState === 'setup') {
+                return (
+                    <div className="h-screen w-screen bg-sky-100 flex flex-col items-center justify-center p-6">
+                        <div className="bg-white p-8 md:p-12 rounded-[2.5rem] shadow-2xl w-full max-w-3xl border-4 border-blue-400">
+                            <h2 className="text-4xl md:text-5xl font-titan text-blue-800 mb-10 text-center">DAFTAR PEMAIN</h2>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                                <div className="space-y-3">
+                                    <label className="text-xl font-bold text-green-600 block">Nama Tim Hijau (Kiri)</label>
+                                    <input 
+                                        className="w-full p-5 text-2xl border-4 border-green-200 rounded-2xl focus:border-green-500 outline-none shadow-inner"
+                                        value={players.p1}
+                                        onChange={(e) => setPlayers({...players, p1: e.target.value})}
+                                    />
+                                </div>
+                                <div className="space-y-3">
+                                    <label className="text-xl font-bold text-red-600 block">Nama Tim Merah (Kanan)</label>
+                                    <input 
+                                        className="w-full p-5 text-2xl border-4 border-red-200 rounded-2xl focus:border-red-500 outline-none shadow-inner"
+                                        value={players.p2}
+                                        onChange={(e) => setPlayers({...players, p2: e.target.value})}
+                                    />
+                                </div>
+                            </div>
+                            <button 
+                                onClick={handleSetupFinish}
+                                className="jelly w-full bg-blue-600 text-white font-titan text-3xl py-6 rounded-3xl hover:bg-blue-700 shadow-xl border-b-8 border-blue-900"
+                            >
+                                LANJUT
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (gameState === 'menu') {
+                return (
+                    <div className="h-screen w-screen bg-sky-100 p-8 flex flex-col items-center overflow-y-auto scrollbar-hide">
+                        <button onClick={() => setGameState('title')} className="absolute top-6 left-6 bg-white p-4 rounded-full shadow-lg hover:scale-110 transition z-50 text-2xl">
+                            🏠
+                        </button>
+                        <h2 className="text-5xl md:text-7xl font-titan text-blue-800 mb-12 mt-16 md:mt-0 drop-shadow-sm">PILIH TOPIK</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-6xl pb-10">
+                            {Object.keys(questionBank).map(cat => (
+                                <button 
+                                    key={cat}
+                                    onClick={() => selectCategory(cat)}
+                                    className="bg-white hover:bg-yellow-50 p-8 md:p-12 rounded-[3rem] shadow-xl border-b-[12px] border-gray-200 hover:border-yellow-400 transition-all text-xl md:text-2xl font-bold text-gray-700 flex flex-col items-center gap-6 group"
+                                >
+                                    <span className="text-7xl group-hover:scale-110 transition-transform">📚</span>
+                                    <span className="text-center">{cat}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+
+            if (gameState === 'playing') {
+                const currentQuestion = questions[currentIdx];
+                return (
+                    <div className="h-screen w-screen flex flex-col overflow-hidden bg-sky-200 relative">
+                        {/* Area Soal (22%) */}
+                        <div className="h-[22%] bg-white/95 border-b-4 border-blue-300 flex overflow-hidden shadow-lg z-30">
+                            {/* P1 Soal */}
+                            <div className="w-1/2 p-4 md:p-6 border-r-4 border-dashed border-gray-200 flex flex-col">
+                                <span className="font-titan text-green-600 text-sm md:text-xl uppercase">{players.p1}</span>
+                                <div className="flex-grow overflow-y-auto scrollbar-hide text-base md:text-2xl font-bold text-gray-800 mt-1 leading-tight">
+                                    {currentQuestion?.q}
+                                </div>
+                            </div>
+                            {/* P2 Soal */}
+                            <div className="w-1/2 p-4 md:p-6 flex flex-col text-right">
+                                <span className="font-titan text-red-600 text-sm md:text-xl uppercase">{players.p2}</span>
+                                <div className="flex-grow overflow-y-auto scrollbar-hide text-base md:text-2xl font-bold text-gray-800 mt-1 leading-tight">
+                                    {currentQuestion?.q}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Visual Tarik Tambang (38%) */}
+                        <div className="h-[38%] relative overflow-hidden bg-sky-300 shadow-inner">
+                            <div className="absolute bottom-0 w-full h-1/2 grass-bg opacity-40"></div>
+                            
+                            {/* Tali Utama */}
+                            <div className="absolute top-1/2 left-0 w-full h-4 md:h-6 bg-yellow-800 rope-shadow z-10" style={{transform: 'translateY(-50%)'}}></div>
+                            
+                            {/* Anoman Kiri */}
+                            <div 
+                                className="absolute transition-all duration-700 ease-out z-20"
+                                style={{ left: `${ropePos - 30}%`, top: '45%', transform: 'translateY(-50%)' }}
+                            >
+                                <img src={ASSETS.imgAnoman} className="w-32 md:w-64 h-auto drop-shadow-2xl" />
+                                <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-green-500 text-white px-4 py-1 rounded-full font-titan shadow-lg text-sm md:text-xl border-2 border-white">
+                                    {score.p1}
+                                </div>
+                            </div>
+
+                            {/* Anoman Kanan */}
+                            <div 
+                                className="absolute transition-all duration-700 ease-out z-20"
+                                style={{ left: `${ropePos + 5}%`, top: '45%', transform: 'translateY(-50%)' }}
+                            >
+                                <img src={ASSETS.imgAnoman} className="w-32 md:w-64 h-auto anoman-flip drop-shadow-2xl" />
+                                <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-red-500 text-white px-4 py-1 rounded-full font-titan shadow-lg text-sm md:text-xl border-2 border-white">
+                                    {score.p2}
+                                </div>
+                            </div>
+
+                            {/* Bendera Tengah Tali */}
+                            <div 
+                                className="absolute top-1/2 w-4 h-14 md:w-6 md:h-20 bg-white border-x-4 border-red-500 z-10 shadow-md"
+                                style={{ left: `${ropePos}%`, transform: 'translate(-50%, -50%)' }}
+                            ></div>
+                        </div>
+
+                        {/* Area Tombol Jawaban (40%) */}
+                        <div className="h-[40%] flex z-40">
+                            {/* Panel Jawaban P1 */}
+                            <div className="w-1/2 bg-green-100/80 p-3 md:p-6 grid grid-cols-2 gap-3 md:gap-6 relative border-r-2 border-blue-200">
+                                {p1Frozen && (
+                                    <div className="absolute inset-0 z-50 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center">
+                                        <div className="bg-red-600 text-white font-titan text-2xl md:text-5xl p-6 rounded-[2rem] animate-pulse border-4 border-white shadow-2xl">SALAH!</div>
+                                        <p className="text-white font-bold mt-4 text-sm md:text-xl">TUNGGU 5 DETIK...</p>
+                                    </div>
+                                )}
+                                {currentQuestion?.options.map((opt, i) => (
+                                    <button
+                                        key={i}
+                                        disabled={p1Frozen}
+                                        onClick={() => handleAnswer('p1', opt)}
+                                        className={`p-2 md:p-4 rounded-2xl md:rounded-[2rem] border-b-[8px] md:border-b-[10px] text-xs md:text-xl font-bold shadow-xl transition-all active:scale-95 leading-tight ${p1Frozen ? 'bg-gray-300 grayscale border-gray-500 text-gray-600' : 'bg-white hover:bg-green-50 border-green-600 text-green-800'}`}
+                                    >
+                                        {opt}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Panel Jawaban P2 */}
+                            <div className="w-1/2 bg-red-100/80 p-3 md:p-6 grid grid-cols-2 gap-3 md:gap-6 relative border-l-2 border-blue-200">
+                                {p2Frozen && (
+                                    <div className="absolute inset-0 z-50 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center">
+                                        <div className="bg-red-600 text-white font-titan text-2xl md:text-5xl p-6 rounded-[2rem] animate-pulse border-4 border-white shadow-2xl">SALAH!</div>
+                                        <p className="text-white font-bold mt-4 text-sm md:text-xl">TUNGGU 5 DETIK...</p>
+                                    </div>
+                                )}
+                                {currentQuestion?.options.map((opt, i) => (
+                                    <button
+                                        key={i}
+                                        disabled={p2Frozen}
+                                        onClick={() => handleAnswer('p2', opt)}
+                                        className={`p-2 md:p-4 rounded-2xl md:rounded-[2rem] border-b-[8px] md:border-b-[10px] text-xs md:text-xl font-bold shadow-xl transition-all active:scale-95 leading-tight ${p2Frozen ? 'bg-gray-300 grayscale border-gray-500 text-gray-600' : 'bg-white hover:bg-red-50 border-red-600 text-red-800'}`}
+                                    >
+                                        {opt}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Floating Fullscreen */}
+                        <button onClick={toggleFullscreen} className="fixed top-2 right-2 z-[60] bg-white/50 p-3 rounded-xl backdrop-blur-md hover:bg-white transition text-2xl shadow-lg">
+                            ⛶
+                        </button>
+                    </div>
+                );
+            }
+
+            if (gameState === 'gameover') {
+                return (
+                    <div className="h-screen w-screen bg-black/80 flex items-center justify-center p-4 z-[100]">
+                        <div className="bg-white rounded-[3rem] p-10 md:p-16 max-w-2xl w-full text-center shadow-[0_20px_50px_rgba(255,255,255,0.2)] animate-in zoom-in duration-300">
+                            <h2 className="text-5xl md:text-7xl font-titan text-blue-600 mb-8 uppercase tracking-tighter">Hasil Duel</h2>
+                            
+                            <div className="mb-10 scale-110">
+                                <p className="text-xl font-bold text-gray-500 uppercase tracking-widest">🏆 Sang Juara 🏆</p>
+                                <h3 className={`text-5xl md:text-7xl font-titan mt-4 drop-shadow-md ${winner === players.p1 ? 'text-green-500' : winner === players.p2 ? 'text-red-500' : 'text-blue-500'}`}>
+                                    {winner}
+                                </h3>
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-4 mb-12 bg-gray-50 p-8 rounded-[2rem] border-2 border-gray-100">
+                                <div className="flex flex-col items-center">
+                                    <p className="text-green-600 font-bold text-lg">{players.p1}</p>
+                                    <p className="text-5xl font-titan mt-2">{score.p1}</p>
+                                </div>
+                                <div className="text-4xl font-titan text-gray-300 flex items-center justify-center">VS</div>
+                                <div className="flex flex-col items-center">
+                                    <p className="text-red-600 font-bold text-lg">{players.p2}</p>
+                                    <p className="text-5xl font-titan mt-2">{score.p2}</p>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col md:flex-row gap-6">
+                                <button 
+                                    onClick={() => setGameState('menu')}
+                                    className="jelly flex-1 bg-blue-600 text-white font-titan text-2xl md:text-3xl py-6 rounded-3xl shadow-xl hover:bg-blue-700 border-b-8 border-blue-900"
+                                >
+                                    MAIN LAGI
+                                </button>
+                                <button 
+                                    onClick={() => setGameState('title')}
+                                    className="flex-1 bg-gray-100 text-gray-600 font-bold text-xl py-6 rounded-3xl hover:bg-gray-200 border-b-4 border-gray-300"
+                                >
+                                    MENU UTAMA
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
